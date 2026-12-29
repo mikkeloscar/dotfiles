@@ -1,35 +1,19 @@
 set nocompatible              " be iMproved, required
 
-" Specify a directory for plugins
-" nvim setup:
-" curl -fLo ~/.local/share/nvim/site/autoload/plug.vim --create-dirs https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim
-call plug#begin('~/.vim/plugged')
+" Plugins are managed by vim.pack in ~/.config/nvim/lua/native_plugins.lua.
+if !has('nvim-0.12')
+  echoerr 'This configuration requires Neovim 0.12 or newer'
+  finish
+endif
 
-Plug 'tpope/vim-commentary'
-Plug 'tpope/vim-fugitive'
-Plug 'airblade/vim-gitgutter'
-Plug 'editorconfig/editorconfig-vim'
-Plug 'jiangmiao/auto-pairs'
+let g:github_enterprise_urls = ['https://github.bus.zalan.do']
 let g:AutoPairsShortcutFastWrap = ''
 
-function! BuildYCM(info)
-  " info is a dictionary with 3 fields
-  " - name:   name of the plugin
-  " - status: 'installed', 'updated', or 'unchanged'
-  " - force:  set on PlugInstall! or PlugUpdate!
-  if a:info.status == 'installed' || a:info.status == 'updated' || a:info.force
-    !./install.py
-  endif
-endfunction
-
-Plug 'Valloric/YouCompleteMe', { 'do': function('BuildYCM') }
 set completeopt=menuone
 let g:ycm_complete_in_comments = 1
 let g:ycm_confirm_extra_conf = 0
+let g:ycm_gopls_binary_path = "gopls"
 
-Plug 'michaeljsmith/vim-indent-object'
-Plug 'vim-airline/vim-airline'
-Plug 'vim-airline/vim-airline-themes'
 let g:airline_powerline_fonts = 1
 let g:airline#extensions#tabline#enabled = 1
 let g:airline#extensions#whitespace#mixed_indent_algo = 1
@@ -39,64 +23,73 @@ if has('gui_running')
   let g:airline_symbols.branch = "⎇ "
 endif
 
-Plug 'kien/ctrlp.vim'
 let g:ctrlp_user_command = ['.git/', 'git --git-dir=%s/.git ls-files -oc --exclude-standard']
 let g:ctrlp_custom_ignore = {
   \ 'dir': '\v[\/](node_modules|bower_components|docs|dist)$',
   \ }
 
-Plug 'neomake/neomake'
-
-Plug 'majutsushi/tagbar'
 nmap <F6> :TagbarToggle<CR>
 
-Plug 'gregsexton/MatchTag'
-Plug 'jamessan/vim-gnupg'
-
 " Syntax highlighting / programming language environments
-Plug 'tpope/vim-rails'
-Plug 'rust-lang/rust.vim'
-Plug 'cespare/vim-toml'
-Plug 'vim-scripts/indentpython.vim'
-Plug 'nvie/vim-flake8'
-let python_highlight_all=1
+" let python_highlight_all=1
+" Plug 'stevearc/conform.nvim'
+" require("conform").setup({
+"   formatters_by_ft = {
+"     python = {"black" },
+"   },
+" })
+" vim.api.nvim_create_autocmd("BufWritePre", {
+"   pattern = "*",
+"   callback = function(args)
+"     require("conform").format({ bufnr = args.buf })
+"   end,
+" })
+" let g:python3_host_prog = '/usr/bin/python'
+let g:black_use_virtualenv = 0
+let g:black_linelength = 120
 
-Plug 'fatih/vim-go', { 'do': ':GoInstallBinaries' }
 let g:go_fmt_fail_silently = 1
-let g:go_def_mode = "gopls"
-
-Plug 'davidhalter/jedi-vim'
-
-Plug 'digitaltoad/vim-jade'
-Plug 'groenewege/vim-less'
-Plug 'PotatoesMaster/i3-vim-syntax'
-Plug 'tpope/vim-haml'
-Plug 'adimit/prolog.vim'
-Plug 'sudar/vim-arduino-syntax'
-Plug 'Matt-Deacalion/vim-systemd-syntax'
-Plug 'mustache/vim-mustache-handlebars'
-Plug 'plasticboy/vim-markdown'
+" let g:go_imports_mode = "gopls"
+" let g:go_implements_mode = "gopls"
+" let g:go_def_mode = "gopls"
+" let g:go_info_mode = "gopls"
+"
 let g:vim_markdown_folding_disabled=1
 
-Plug 'tfnico/vim-gradle'
-Plug 'peterhoeg/vim-qml'
-Plug 'dag/vim-fish'
-
 " Color schemes
-Plug 'tomasr/molokai'
-Plug 'altercation/vim-colors-solarized'
-Plug 'morhetz/gruvbox'
 let g:gruvbox_contrast_dark='hard'
 
-call plug#end()
+lua require('native_plugins').setup()
 
 " auto enable neomake
 call neomake#configure#automake('w')
+
+
+lua << EOF
+require("snacks").setup({
+  input = { enabled = true },
+  picker = { enabled = true },
+})
+
+vim.g.opencode_opts = {}
+
+vim.keymap.set({ "n", "x" }, "<C-a>", function()
+  require("opencode").ask("@this: ")
+end, { desc = "Ask OpenCode" })
+
+vim.keymap.set({ "n", "x" }, "<C-x>", function()
+  require("opencode").select()
+end, { desc = "Select OpenCode" })
+EOF
 
 " General mappings {{{
 
 " change the mapleader from \ to ,
 let mapleader = ','
+
+" ViM behavior for Y
+" https://neovim.io/doc/user/vim_diff.html#default-mappings
+unmap Y
 
 " Quickly edit/reload the vimrc file
 nmap <silent> <leader>ev :e $MYVIMRC<CR>
@@ -117,6 +110,8 @@ imap <F3> <Esc>:bnext<CR>
 " close current buffer
 map <leader>d :call CleanClose()<CR>
 
+" vnoremap <C-S-C> "+y
+" vnoremap <leader>c "+y
 vnoremap <A-c> "+y
 
 " From:
@@ -287,9 +282,13 @@ au FileType ant setl sw=2 ts=2
 " groovy
 au FileType groovy setl tw=120
 " Python
-au FileType python setl ts=4 sts=4 sw=4 tw=79 expandtab autoindent fileformat=unix
+au FileType python setl ts=4 sts=4 sw=4 tw=120 cc=121 expandtab autoindent fileformat=unix
+" autocmd BufWritePre *.py execute ':Black'
+" Bash
+au FileType sh,bash setl ts=4 sts=4 sw=4 wrapmargin=0 textwidth=0 cc=121
 " Go
 au FileType go,gomod setl ts=8 sts=8 sw=8 noexpandtab nolist
+au FileType cue setl ts=2 sts=2 sw=2 noexpandtab nolist
 " au FileType go nmap <Leader>s <Plug>(go-implements)
 au FileType go nmap <Leader>i <Plug>(go-info)
 " au FileType go nmap <Leader>gd <Plug>(go-doc)
@@ -302,7 +301,8 @@ au FileType go nmap <leader>t <Plug>(go-test)
 au FileType go nmap <leader>c <Plug>(go-coverage-toggle)
 au FileType go nmap <leader>ds <Plug>(go-def-split)
 au FileType go nmap <leader>gv <Plug>(go-vet)
-au FileType go nmap <leader>gi :call go#fmt#Format(1)<CR>:w<CR>
+" au FileType go nmap <leader>gi :call go#fmt#Format(1)<CR>:w<CR>
+au FileType go nmap <leader>gi <Plug>(go-imports)
 " }}}
 
 " ExtraWhitespace used for tab indented files
@@ -320,9 +320,9 @@ autocmd BufEnter,BufWinEnter * call UpdateMatch()
 map <F5> :make<CR>
 
 " Abbrivations
-iab py# #!/usr/bin/python
+iab py# #!/usr/bin/env python
 iab rb# #!/usr/bin/ruby
-iab bash# #!/bin/bash
+iab bash# #!/usr/bin/env bash
 iab stdio# #include <stdio.h>
 
 " Spell languages
